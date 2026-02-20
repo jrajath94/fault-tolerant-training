@@ -1,4 +1,17 @@
 """Elastic checkpoint/recovery for distributed training."""
-from .checkpoint import CheckpointManager
+from .checkpoint import (
+    CheckpointManager,
+    CheckpointInfo,
+    TrainingState,
+    CheckpointCorruptError,
+    CheckpointNotFoundError,
+)
 
-__all__ = ["CheckpointManager"]
+__version__ = "1.0.0"
+__all__ = [
+    "CheckpointManager",
+    "CheckpointInfo",
+    "TrainingState",
+    "CheckpointCorruptError",
+    "CheckpointNotFoundError",
+]
