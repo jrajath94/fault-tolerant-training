@@ -14,13 +14,10 @@ import hashlib
 import json
 import logging
 import pickle  # nosec B403 - trusted local checkpoint files only
-import shutil
 import time
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, Dict, List, Optional
-
-import numpy as np
+from typing import Any
 
 logger = logging.getLogger(__name__)
 
@@ -55,7 +52,7 @@ class CheckpointInfo:
     path: Path
     timestamp: float
     checksum: str
-    metrics: Dict[str, float] = field(default_factory=dict)
+    metrics: dict[str, float] = field(default_factory=dict)
 
 
 @dataclass
@@ -71,12 +68,12 @@ class TrainingState:
         rng_state: Random number generator state for reproducibility.
     """
 
-    model_state: Dict[str, Any]
-    optimizer_state: Dict[str, Any]
+    model_state: dict[str, Any]
+    optimizer_state: dict[str, Any]
     step: int
     epoch: int
-    metrics: Dict[str, float] = field(default_factory=dict)
-    rng_state: Optional[Dict[str, Any]] = None
+    metrics: dict[str, float] = field(default_factory=dict)
+    rng_state: dict[str, Any] | None = None
 
 
 class CheckpointCorruptError(Exception):
@@ -121,7 +118,7 @@ class CheckpointManager:
         self._checkpoint_dir = Path(checkpoint_dir)
         self._checkpoint_dir.mkdir(parents=True, exist_ok=True)
         self._max_checkpoints = max_checkpoints
-        self._history: List[CheckpointInfo] = []
+        self._history: list[CheckpointInfo] = []
 
         # Scan existing checkpoints on init
         self._scan_existing_checkpoints()
@@ -142,14 +139,14 @@ class CheckpointManager:
         return self._max_checkpoints
 
     @property
-    def history(self) -> List[CheckpointInfo]:
+    def history(self) -> list[CheckpointInfo]:
         """Return list of saved checkpoint metadata, oldest first."""
         return list(self._history)
 
     def save(
         self,
         state: TrainingState,
-        extra_metadata: Optional[Dict[str, Any]] = None,
+        extra_metadata: dict[str, Any] | None = None,
     ) -> CheckpointInfo:
         """Save a training checkpoint atomically.
 
@@ -202,7 +199,7 @@ class CheckpointManager:
         )
         return info
 
-    def load(self, step: Optional[int] = None) -> TrainingState:
+    def load(self, step: int | None = None) -> TrainingState:
         """Load a training checkpoint.
 
         Args:
@@ -279,13 +276,13 @@ class CheckpointManager:
         steps = self._list_checkpoint_steps()
         return max(steps) if steps else -1
 
-    def _list_checkpoint_steps(self) -> List[int]:
+    def _list_checkpoint_steps(self) -> list[int]:
         """List all checkpoint step numbers from disk.
 
         Returns:
             Sorted list of step numbers.
         """
-        steps: List[int] = []
+        steps: list[int] = []
         for path in self._checkpoint_dir.glob(
             f"{CHECKPOINT_PREFIX}_*{CHECKPOINT_EXTENSION}"
         ):
@@ -294,7 +291,7 @@ class CheckpointManager:
                 steps.append(step)
         return sorted(steps)
 
-    def list_checkpoints(self) -> List[CheckpointInfo]:
+    def list_checkpoints(self) -> list[CheckpointInfo]:
         """List all available checkpoints with metadata.
 
         Returns:
@@ -377,8 +374,8 @@ class CheckpointManager:
         checkpoint_path: Path,
         state: TrainingState,
         checksum: str,
-        extra_metadata: Optional[Dict[str, Any]],
-    ) -> Dict[str, Any]:
+        extra_metadata: dict[str, Any] | None,
+    ) -> dict[str, Any]:
         """Save checkpoint metadata as JSON sidecar file.
 
         Args:
@@ -391,7 +388,7 @@ class CheckpointManager:
             The metadata dict that was written.
         """
         meta_path = checkpoint_path.with_suffix(METADATA_EXTENSION)
-        metadata: Dict[str, Any] = {
+        metadata: dict[str, Any] = {
             "step": state.step,
             "epoch": state.epoch,
             "timestamp": time.time(),
@@ -404,7 +401,7 @@ class CheckpointManager:
         meta_path.write_text(json.dumps(metadata, indent=2))
         return metadata
 
-    def _load_stored_checksum(self, checkpoint_path: Path) -> Optional[str]:
+    def _load_stored_checksum(self, checkpoint_path: Path) -> str | None:
         """Load the stored checksum from the metadata sidecar.
 
         Args:
@@ -450,7 +447,7 @@ class CheckpointManager:
         step: int,
         checkpoint_path: Path,
         meta_path: Path,
-    ) -> Optional[CheckpointInfo]:
+    ) -> CheckpointInfo | None:
         """Load checkpoint info from metadata or file stats.
 
         Args:
@@ -464,7 +461,7 @@ class CheckpointManager:
         timestamp = checkpoint_path.stat().st_mtime
         checksum = ""
         epoch = 0
-        metrics: Dict[str, float] = {}
+        metrics: dict[str, float] = {}
 
         if meta_path.exists():
             try:
@@ -486,7 +483,7 @@ class CheckpointManager:
         )
 
 
-def _parse_step_from_filename(filename: str) -> Optional[int]:
+def _parse_step_from_filename(filename: str) -> int | None:
     """Extract step number from checkpoint filename.
 
     Args:

@@ -9,11 +9,10 @@ import numpy as np
 import pytest
 
 from fault_tolerant_training.checkpoint import (
-    CheckpointManager,
-    CheckpointInfo,
-    TrainingState,
     CheckpointCorruptError,
+    CheckpointManager,
     CheckpointNotFoundError,
+    TrainingState,
     _parse_step_from_filename,
 )
 
@@ -51,7 +50,7 @@ class TestCheckpointManagerInit:
     def test_creates_directory(self, temp_dir: str) -> None:
         """Checkpoint directory is created if it doesn't exist."""
         new_dir = Path(temp_dir) / "nested" / "checkpoints"
-        manager = CheckpointManager(str(new_dir))
+        CheckpointManager(str(new_dir))
 
         assert new_dir.exists()
         assert new_dir.is_dir()
