@@ -120,7 +120,7 @@ for step in range(latest_step + 1 if latest_step > 0 else 0, 10000):
 
 ## How It Works
 
-The `CheckpointManager` orchestrates the full lifecycle. On initialization, it scans the checkpoint directory for existing files, parsing step numbers from filenames (`checkpoint_00001000.pkl`) and loading metadata from JSON sidecars. This enables seamless resume: just construct the manager and call `load()`.
+The `CheckpointManager` orchestrates the full lifecycle. On initialization, it scans the checkpoint directory for existing files, parsing step numbers from filenames (`checkpoint_00001000.pkl`) and loading metadata from JSON sidecars. This enables automatic resume: just construct the manager and call `load()`.
 
 **Saving** follows a strict protocol. The `TrainingState` dataclass encapsulates everything needed to resume: model weights, optimizer state, step, epoch, metrics, and optionally RNG state for reproducibility. The manager serializes this to bytes, computes a SHA-256 checksum, writes to a temporary file, then atomically renames to the final path. The metadata sidecar is written separately with step, epoch, timestamp, checksum, and any extra metadata. After saving, the manager enforces the retention policy by deleting the oldest checkpoints beyond the configured limit.
 
