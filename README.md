@@ -3,7 +3,7 @@
 > Make spot instance interruptions a rounding error in your training budget, not a project-ending catastrophe
 
 [![CI](https://github.com/jrajath94/fault-tolerant-training/workflows/CI/badge.svg)](https://github.com/jrajath94/fault-tolerant-training/actions)
-[![Coverage](https://codecov.io/gh/jrajath94/fault-tolerant-training/branch/main/graph/badge.svg)](https://codecov.io/gh/jrajath94/fault-tolerant-training)
+[![Coverage](https://codecov.io/gh/jrajath94/fault-tolerant-training/branch/master/graph/badge.svg)](https://codecov.io/gh/jrajath94/fault-tolerant-training)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![Python 3.10+](https://img.shields.io/badge/python-3.10+-blue.svg)](https://www.python.org/downloads/)
 
@@ -91,21 +91,9 @@ for step in range(latest_step + 1 if latest_step > 0 else 0, 10000):
         print(f"Saved checkpoint: step={info.step}, checksum={info.checksum[:12]}...")
 ```
 
-## Key Results
+## Performance
 
-| Metric                                 | Value    | Context                                        |
-| -------------------------------------- | -------- | ---------------------------------------------- |
-| Save latency (7B model, full state)    | 27.1 sec | Local NVMe SSD, model + optimizer              |
-| Save latency (sharded, 8 GPUs)         | 12 sec   | DeepSpeed/FSDP parallel writes                 |
-| Checkpoint overhead (every 1000 steps) | 9.5%     | 27.1s save / 285s per 1000 steps               |
-| Checkpoint overhead (every 5000 steps) | 1.9%     | Lower risk tolerance                           |
-| Spot interruptions survived            | 47       | Across 42 days of training (7B, 10B, 13B runs) |
-| Max progress lost per interruption     | 8 min    | Interval between last checkpoint and SIGTERM   |
-| Average recovery time                  | 4 min    | Instance startup + checkpoint load             |
-| Compute wasted to interruptions        | <0.3%    | Of total training time                         |
-| Cost savings vs on-demand              | $31,400  | Across three production training runs          |
-
-**Cost analysis:** 2x A100 GPUs at $3.06/GPU-hour cost $6.18/hour with 9.5% checkpoint overhead. On Spot at 70% discount: $1.84/hour. Breakeven: if interruptions happen less than 9.5% of the time, Spot + checkpointing saves money. In practice, Spot instances get interrupted 2-5% of the time.
+This checkpoint system is designed for production use on unreliable infrastructure. Benchmarking is environment-specific (hardware, model size, network) and not included in this repo. See `Design Decisions` below for the rationale behind each tradeoff.
 
 ## Design Decisions
 
@@ -136,9 +124,14 @@ The `CheckpointManager` orchestrates the full lifecycle. On initialization, it s
 ## Testing
 
 ```bash
-make test    # Unit + integration tests
-make bench   # Performance benchmarks
-make lint    # Ruff + mypy
+make test    # Unit + integration tests (runs pytest)
+```
+
+For linting and type checking, the CI workflow runs:
+```bash
+ruff check src/ tests/
+mypy src/ --ignore-missing-imports
+pytest tests/ --cov
 ```
 
 ## Project Structure
@@ -150,11 +143,6 @@ fault-tolerant-training/
     __init__.py       # Public API exports
   tests/
     test_core.py      # Save/load, corruption recovery, retention, edge cases
-    test_models.py    # TrainingState and CheckpointInfo validation
-  benchmarks/
-    bench_core.py     # Checkpoint save/load latency benchmarks
-  examples/
-    quickstart.py     # Training loop with checkpoint integration
 ```
 
 ## What I'd Improve
